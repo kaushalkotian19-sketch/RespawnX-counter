@@ -1,0 +1,2439 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RESPAWNX // Counter POS & Station Manager v4.6</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Orbitron, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Orbitron', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #060913;
+      background-image:
+        radial-gradient(circle at 12% 0%, rgba(14, 165, 233, 0.14), transparent 45%),
+        radial-gradient(circle at 88% 8%, rgba(168, 85, 247, 0.12), transparent 45%);
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+    .glass {
+      background: rgba(13, 19, 36, 0.86);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(56, 189, 248, 0.16);
+    }
+    .st-idle {
+      border: 1.5px solid rgba(30, 41, 72, 0.95);
+    }
+    .st-active {
+      border: 1.5px solid rgba(14, 165, 233, 0.72);
+      box-shadow: 0 0 26px rgba(14, 165, 233, 0.14);
+    }
+    .st-warn {
+      border: 1.5px solid rgba(245, 158, 11, 0.88);
+      box-shadow: 0 0 26px rgba(245, 158, 11, 0.22);
+    }
+    .st-over {
+      border: 1.5px solid rgba(239, 68, 68, 0.95);
+      animation: pulseOver 1.2s infinite alternate;
+    }
+    @keyframes pulseOver {
+      from { box-shadow: 0 0 12px rgba(239, 68, 68, 0.28); }
+      to { box-shadow: 0 0 32px rgba(239, 68, 68, 0.68); }
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #060913; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #38bdf8; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-3 md:p-5 select-none font-sans">
+
+  <!-- TOP HEADER -->
+  <header class="max-w-7xl w-full mx-auto glass rounded-2xl p-3.5 md:p-4 mb-4 flex flex-wrap items-center justify-between gap-3 shadow-xl">
+    <div class="flex items-center gap-3">
+      <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center font-display font-black text-white text-sm shadow-lg shadow-sky-500/25 shrink-0">
+        PS5
+      </div>
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="font-display font-black text-lg md:text-xl tracking-wider text-white">
+            RESPAWN<span class="text-sky-400">X</span> <span class="text-xs font-mono font-bold text-sky-300">POS</span>
+          </h1>
+          <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30">
+            v4.6
+          </span>
+          <button onclick="openCloudModal()" class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/25 transition flex items-center gap-1">
+            <span id="cloudDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span id="cloudStatusText">CLOUD READY</span>
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-400 mt-0.5">
+          Marian Paradise, 2nd Floor, Bikarnakatte, Mangaluru • 4× PS5 4K QLED HDR Lounge
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <div id="liveClock" class="px-3 py-1.5 rounded-xl bg-slate-950/90 border border-slate-800 font-mono font-bold text-xs md:text-sm text-sky-300">
+        --:--:--
+      </div>
+      <button onclick="openCafeSaleModal()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs font-bold transition shadow-lg shadow-amber-500/10">
+        🍿 Cafe Sale
+      </button>
+      <button onclick="openCloudModal()" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-semibold transition">
+        ☁️ Cloud Sync
+      </button>
+      <button onclick="toggleAudio()" id="audioBtn" class="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-300 text-xs font-semibold transition">
+        🔊 Alerts ON
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="max-w-7xl w-full mx-auto flex-1 space-y-5">
+
+    <!-- 4 KPI CARDS -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="glass rounded-2xl p-3.5">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Active Stations</div>
+        <div class="flex items-baseline justify-between mt-1">
+          <span id="kpiActive" class="font-display font-black text-2xl text-white">0 / 4</span>
+          <span id="kpiPlayers" class="text-[11px] font-mono text-sky-400">0 Playing</span>
+        </div>
+      </div>
+
+      <div class="glass rounded-2xl p-3.5">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Live Floor Tab</div>
+        <div class="flex items-baseline justify-between mt-1">
+          <span id="kpiRunning" class="font-display font-black text-2xl text-amber-400">₹0</span>
+          <span class="text-[11px] font-mono text-slate-400">Unbilled</span>
+        </div>
+      </div>
+
+      <div class="glass rounded-2xl p-3.5">
+        <div id="kpiRevenueLabel" class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Today's Revenue</div>
+        <div class="flex items-baseline justify-between mt-1 gap-1 flex-wrap">
+          <span id="kpiRevenue" class="font-display font-black text-2xl text-emerald-400">₹0</span>
+          <span id="kpiSplit" class="text-[11px] font-mono text-slate-300">UPI: ₹0 • Cash: ₹0</span>
+        </div>
+      </div>
+
+      <div class="glass rounded-2xl p-3.5">
+        <div id="kpiSessionsLabel" class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Completed Bills</div>
+        <div class="flex items-baseline justify-between mt-1">
+          <span id="kpiSessions" class="font-display font-black text-2xl text-purple-400">0</span>
+          <span id="kpiDateLabel" class="text-[11px] font-mono text-slate-400">Today</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 LIVE PS5 STATIONS GRID -->
+    <section>
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 class="font-display font-extrabold text-xs md:text-sm tracking-wider uppercase text-sky-400">
+          ⚡ Live PS5 Floor Terminals (PS5-01 to PS5-04)
+        </h2>
+        <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-400 font-medium">
+          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> Available</span>
+          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-400"></span> In Session</span>
+          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span> &lt;5m Warning</span>
+          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-red-500"></span> Time Up / Overtime</span>
+        </div>
+      </div>
+      <div id="stationsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- COMPLETED BILLS LEDGER WITH DATE PICKER -->
+    <section class="glass rounded-2xl p-4 shadow-xl">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 id="ledgerTitle" class="font-display font-bold text-sm uppercase tracking-wider text-white">
+              📊 Today's Completed Bills Ledger
+            </h3>
+            <span id="ledgerModeBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              LIVE TODAY
+            </span>
+          </div>
+          <p id="ledgerSubtitle" class="text-[11px] text-slate-400 mt-0.5">
+            Synced with Firebase <code class="text-sky-400">/pos_transactions</code>
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Date Picker for Previous Days' Bills -->
+          <div class="flex items-center gap-1.5 bg-slate-950/90 border border-slate-800 rounded-xl px-2.5 py-1">
+            <span class="text-[11px] text-slate-400">📅</span>
+            <input
+              id="ledgerDatePicker"
+              type="date"
+              onchange="onLedgerDateChange(this.value)"
+              class="bg-transparent text-xs font-mono text-sky-300 focus:outline-none [color-scheme:dark]"
+            />
+          </div>
+          <button
+            id="ledgerTodayBtn"
+            onclick="jumpToTodayLedger()"
+            class="hidden px-2.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-300 text-xs font-bold transition"
+          >
+            ↩ Today
+          </button>
+          <input
+            id="ledgerSearch"
+            type="text"
+            oninput="renderLedger()"
+            placeholder="🔍 Search customer, game, station..."
+            class="flex-1 sm:w-56 px-3 py-1.5 rounded-xl bg-slate-950/90 border border-slate-800 text-xs text-white focus:outline-none focus:border-sky-400"
+          />
+          <button onclick="exportCSV()" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-semibold transition">
+            📥 Export CSV
+          </button>
+          <button onclick="promptClearDay()" class="px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-300 text-xs font-semibold transition">
+            🗑️ Clear Day
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs min-w-[660px]">
+          <thead class="text-[10px] uppercase tracking-wider text-slate-400 border-b border-slate-800">
+            <tr>
+              <th class="py-2.5 px-2">Time</th>
+              <th class="py-2.5 px-2">Station</th>
+              <th class="py-2.5 px-2">Customer &amp; Game</th>
+              <th class="py-2.5 px-2">Summary</th>
+              <th class="py-2.5 px-2">Payment Method</th>
+              <th class="py-2.5 px-2 text-right">Total Paid</th>
+              <th class="py-2.5 px-2 text-center">Del</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody" class="divide-y divide-slate-800/60 text-slate-200"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- NOVAFORGE STUDIOS FOOTER -->
+  <footer class="max-w-7xl w-full mx-auto mt-6 glass rounded-2xl p-4 flex flex-col lg:flex-row items-center justify-between gap-3 text-xs">
+    <div class="text-center lg:text-left">
+      <div class="font-display font-bold text-sky-400 tracking-wider">
+        RESPAWNX GAMING LOUNGE • BIKARNAKATTE, MANGALURU • COUNTER POS v4.6
+      </div>
+      <div class="text-[11px] text-slate-400 mt-0.5">
+        4× PS5 4K QLED HDR Lounge • Official UPI: <span class="font-mono text-slate-300">Karthikbhat969-2@okicici</span>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-center gap-2">
+      <a href="https://kaushalkotian19.github.io" target="_blank" rel="noopener"
+         class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-sky-500/20 via-indigo-500/20 to-purple-500/20 hover:from-sky-500/30 hover:to-purple-500/30 border border-sky-400/50 text-white font-semibold transition flex items-center gap-1.5 shadow-lg shadow-sky-500/15">
+        <span>⚡ Designed &amp; Engineered by</span>
+        <span class="font-display font-bold text-sky-300 underline">NovaForge Studios</span>
+        <span class="text-slate-300">(Kaushal Kotian) ↗</span>
+      </a>
+      <a href="https://github.com/Kaushalkotian19-sketch" target="_blank" rel="noopener"
+         class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-sky-300 text-[11px] font-mono transition">
+        GitHub
+      </a>
+      <a href="https://instagram.com/mr_kaushal_kotian" target="_blank" rel="noopener"
+         class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-pink-400 text-[11px] font-mono transition">
+        Instagram
+      </a>
+      <a href="https://x.com/kaush06060" target="_blank" rel="noopener"
+         class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-sky-400 text-[11px] font-mono transition">
+        X (@kaush06060)
+      </a>
+    </div>
+  </footer>
+
+  <!-- MODAL 1: ADD PLAYER MID-SESSION (OPTION A LATE JOINER) -->
+  <div id="addPlayerModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="glass rounded-2xl max-w-md w-full p-5 border border-cyan-400/40 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-3">
+        <h3 id="addPlayerTitle" class="font-display font-bold text-base text-cyan-300">➕ Add Late-Joining Player</h3>
+        <button onclick="closeModal('addPlayerModal')" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+      <p id="addPlayerInfo" class="text-xs text-slate-300 mb-3 leading-relaxed"></p>
+      <div id="addPlayerOptions" class="space-y-2 mb-4"></div>
+      <button onclick="closeModal('addPlayerModal')" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs">
+        Cancel
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL 2: END 1 PLAYER EARLY (EARLY DROP-OUT) -->
+  <div id="endPlayerModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="glass rounded-2xl max-w-md w-full p-5 border border-amber-400/40 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-3">
+        <h3 id="endPlayerTitle" class="font-display font-bold text-base text-amber-300">➖ End 1 Player Early</h3>
+        <button onclick="closeModal('endPlayerModal')" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+      <p class="text-xs text-slate-300 mb-3">
+        Lock the leaving player's played duration while the remaining player(s) continue their session uninterrupted:
+      </p>
+
+      <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">1. Select Leaving Player</label>
+      <div id="endPlayerSelectRow" class="flex flex-wrap gap-2 mb-3.5"></div>
+
+      <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">2. Confirm Duration Played</label>
+      <div id="endPlayerDurationBtns" class="grid grid-cols-2 gap-2 mb-3"></div>
+
+      <div class="flex items-center justify-between bg-slate-950/90 border border-slate-800 rounded-xl px-3 py-2 mb-4 text-xs">
+        <span class="text-slate-400">Locked Minutes:</span>
+        <div class="flex items-center gap-2">
+          <input id="endPlayerMinsInput" type="number" min="1" oninput="updateEndPlayerPreview()" class="w-20 px-2 py-1 rounded-lg bg-slate-900 border border-amber-400/50 text-right font-mono font-bold text-white" />
+          <span id="endPlayerCostPreview" class="font-mono font-extrabold text-amber-300">₹40</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="closeModal('endPlayerModal')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs">
+          Cancel
+        </button>
+        <button onclick="confirmEndPlayerEarly()" class="py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display font-black text-xs tracking-wider">
+          LOCK PLAYER BILL
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: STATION SNACKS & DRINKS (+ CUSTOM ITEM) -->
+  <div id="snackModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="glass rounded-2xl max-w-md w-full p-5 border border-amber-400/40 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-3">
+        <h3 id="snackModalTitle" class="font-display font-bold text-base text-amber-300">🍿 Snacks &amp; Cafe Menu</h3>
+        <button onclick="closeModal('snackModal')" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+
+      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Quick Cafe Menu</div>
+      <div class="grid grid-cols-2 gap-2 mb-4">
+        <button onclick="addSnackItem('Water Bottle', 20)" class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-left flex justify-between items-center transition">
+          <span class="text-xs font-semibold text-white">💧 Water</span><span class="font-mono text-xs font-bold text-sky-400">+₹20</span>
+        </button>
+        <button onclick="addSnackItem('Lemon Juice', 20)" class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-left flex justify-between items-center transition">
+          <span class="text-xs font-semibold text-white">🍋 Lemon Juice</span><span class="font-mono text-xs font-bold text-sky-400">+₹20</span>
+        </button>
+        <button onclick="addSnackItem('Popcorn', 20)" class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-left flex justify-between items-center transition">
+          <span class="text-xs font-semibold text-white">🍿 Popcorn</span><span class="font-mono text-xs font-bold text-sky-400">+₹20</span>
+        </button>
+        <button onclick="addSnackItem('Chips Pack', 30)" class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-left flex justify-between items-center transition">
+          <span class="text-xs font-semibold text-white">🍟 Chips</span><span class="font-mono text-xs font-bold text-sky-400">+₹30</span>
+        </button>
+        <button onclick="addSnackItem('Cold Drink', 40)" class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-left flex justify-between items-center transition">
+          <span class="text-xs font-semibold text-white">🥤 Cold Drink</span><span class="font-mono text-xs font-bold text-sky-400">+₹40</span>
+        </button>
+        <button onclick="addSnackItem('Cold Coffee', 90)" class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-left flex justify-between items-center transition">
+          <span class="text-xs font-semibold text-white">🧋 Cold Coffee</span><span class="font-mono text-xs font-bold text-sky-400">+₹90</span>
+        </button>
+        <button onclick="addSnackItem('Energy Drink', 125)" class="col-span-2 p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-left flex justify-between items-center transition">
+          <span class="text-xs font-semibold text-white">⚡ Energy Drink</span><span class="font-mono text-xs font-bold text-sky-400">+₹125</span>
+        </button>
+      </div>
+
+      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Custom Snack / Item</div>
+      <div class="flex gap-2 mb-4">
+        <input id="customSnackName" type="text" placeholder="Item name (e.g. Maggi)"
+               class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-400" />
+        <input id="customSnackPrice" type="number" min="1" placeholder="₹ Price"
+               class="w-24 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-white focus:outline-none focus:border-amber-400" />
+        <button onclick="addCustomSnack()" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs shrink-0">
+          + Add
+        </button>
+      </div>
+
+      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Added on Station</div>
+      <div id="snackItemsList" class="space-y-1.5 max-h-36 overflow-y-auto mb-4"></div>
+
+      <button onclick="closeModal('snackModal')" class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-display font-bold text-xs tracking-wider">
+        DONE
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL 4: STATION TRANSFER (⇄ MOVE) -->
+  <div id="moveModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="glass rounded-2xl max-w-md w-full p-5 border border-sky-400/40 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-3">
+        <h3 id="moveModalTitle" class="font-display font-bold text-base text-sky-400">⇄ Transfer Station</h3>
+        <button onclick="closeModal('moveModal')" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+      <p class="text-xs text-slate-300 mb-3">Choose an available PS5 station to move the exact timer, players, and snacks:</p>
+      <div id="moveTargetsContainer" class="space-y-2 mb-4"></div>
+      <button onclick="closeModal('moveModal')" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">
+        Cancel
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL 5: SMART STATION CHECKOUT MODAL -->
+  <div id="checkoutModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="glass rounded-2xl max-w-md w-full p-5 border border-emerald-400/40 shadow-2xl max-h-[94vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-3">
+        <div>
+          <h3 id="chkTitle" class="font-display font-bold text-base text-emerald-400">💳 Station Checkout</h3>
+          <p id="chkSubtitle" class="text-[11px] text-slate-400">Itemized Per-Player Bill</p>
+        </div>
+        <button onclick="closeModal('checkoutModal')" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+
+      <!-- Detailed Per-Player Breakdown -->
+      <div class="bg-slate-950/90 rounded-xl p-3.5 space-y-2 text-xs border border-slate-800 mb-3.5">
+        <div class="flex justify-between gap-2">
+          <span class="text-slate-400">Customer &amp; Game:</span>
+          <span id="chkCustGame" class="font-semibold text-white text-right">-</span>
+        </div>
+        <div class="border-t border-slate-800/80 pt-2">
+          <div class="text-[10px] uppercase tracking-wider text-sky-400 font-bold mb-1">Per-Player Gaming Breakdown</div>
+          <div id="chkPlayerBreakdown" class="space-y-1"></div>
+        </div>
+        <div class="border-t border-slate-800/80 pt-2 flex justify-between">
+          <span class="text-slate-400">Snacks &amp; Cafe Subtotal:</span>
+          <span id="chkSnacksCost" class="font-mono text-amber-300 font-semibold">₹0</span>
+        </div>
+        <div class="flex justify-between text-emerald-400">
+          <span>Online Advance Paid:</span>
+          <span id="chkAdvanceDed" class="font-mono font-semibold">-₹0</span>
+        </div>
+        <div class="border-t border-slate-800 pt-2.5 flex items-center justify-between">
+          <span class="font-bold text-sm text-white">Final Payable (₹):</span>
+          <input
+            id="chkFinalInput"
+            type="number"
+            min="0"
+            oninput="onFinalPayableChange()"
+            class="w-28 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-emerald-500/60 text-right font-mono font-extrabold text-base text-emerald-400 focus:outline-none"
+          />
+        </div>
+      </div>
+
+      <!-- Dynamic UPI QR Code Card -->
+      <div class="bg-slate-900/80 rounded-xl p-3 border border-slate-800 flex items-center gap-3.5 mb-3.5">
+        <div class="bg-white p-1.5 rounded-xl shrink-0">
+          <img id="chkQrImg" src="" alt="UPI QR" onerror="this.onerror=null;this.src='https://placehold.co/200x200/0f172a/38bdf8?text=UPI+Offline';" class="w-24 h-24 rounded-lg block" />
+        </div>
+        <div class="text-xs space-y-1.5 flex-1">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-sky-300 text-[11px] uppercase tracking-wider">Dynamic UPI QR</span>
+            <span id="qrAmtBadge" class="font-mono font-extrabold text-emerald-400 text-xs">₹0</span>
+          </div>
+          <div class="font-mono text-[11px] text-white bg-slate-950 px-2 py-1 rounded border border-slate-800 break-all">
+            Karthikbhat969-2@okicici
+          </div>
+          <div class="flex items-center justify-between pt-0.5">
+            <span class="text-[10px] text-slate-400">RESPAWNX Gaming Lounge</span>
+            <button onclick="copyUpiId()" class="px-2 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-sky-300 text-[10px] font-semibold">
+              Copy UPI ID
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Payment Mode Controls -->
+      <div class="grid grid-cols-2 gap-2.5 mb-2.5">
+        <button onclick="completeCheckout('UPI')" class="py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-black text-xs tracking-wider shadow-lg shadow-emerald-500/20 transition">
+          ✅ UPI (1-TAP)
+        </button>
+        <button onclick="completeCheckout('CASH')" class="py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display font-black text-xs tracking-wider shadow-lg shadow-amber-400/20 transition">
+          💵 CASH (1-TAP)
+        </button>
+      </div>
+
+      <button onclick="toggleSplitPanel()" class="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-purple-500/40 text-purple-300 font-semibold text-xs transition mb-2">
+        ⚡ Split (UPI + Cash)
+      </button>
+
+      <div id="splitPanel" class="hidden bg-slate-950/95 rounded-xl p-3 border border-purple-500/40 space-y-2.5 text-xs">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[10px] uppercase text-slate-400 font-bold block mb-1">📱 UPI Amount (₹)</label>
+            <input id="splitUpiInput" type="number" min="0" oninput="onSplitUpiInput()"
+                   class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-emerald-500/50 font-mono text-emerald-400 font-bold" />
+          </div>
+          <div>
+            <label class="text-[10px] uppercase text-slate-400 font-bold block mb-1">💵 Cash Remainder (₹)</label>
+            <input id="splitCashInput" type="number" min="0" readonly
+                   class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900/70 border border-slate-800 font-mono text-amber-300 font-bold" />
+          </div>
+        </div>
+        <button onclick="completeCheckout('SPLIT')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-500 to-sky-500 hover:from-purple-400 hover:to-sky-400 text-slate-950 font-display font-black text-xs tracking-wider">
+          ✅ CONFIRM SPLIT PAYMENT
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 6: STANDALONE CAFE / SNACKS QUICK SALE -->
+  <div id="cafeSaleModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="glass rounded-2xl max-w-md w-full p-5 border border-amber-400/45 shadow-2xl max-h-[94vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-3">
+        <div>
+          <h3 class="font-display font-bold text-base text-amber-300">🍿 Standalone Cafe Sale</h3>
+          <p class="text-[11px] text-slate-400">Quick walk-in drinks &amp; snacks without starting a PS5</p>
+        </div>
+        <button onclick="closeModal('cafeSaleModal')" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+
+      <!-- Optional Customer Name -->
+      <div class="mb-3">
+        <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Customer Name (Optional)</label>
+        <input id="cafeCustomerInput" type="text" placeholder="Walk-in Cafe Customer"
+               class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-400" />
+      </div>
+
+      <!-- Quick Cafe Menu -->
+      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Tap to Add Items</div>
+      <div class="grid grid-cols-2 gap-2 mb-3.5">
+        <button onclick="addCafeCartItem('Water Bottle', 20)" class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-left flex justify-between items-center transition">
+          <span class="text-xs font-semibold text-white">💧 Water</span><span class="font-mono text-xs font-bold text-sky-400">+₹20</span>
+        </button>
+        <button onclick="addCafeCartItem('Lemon Juice', 20)" class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-left flex justify-between items-center transition">
+          <span class="text-xs font-semibold text-white">🍋 Lemon Juice</span><span class="font-mono text-xs font-bold text-sky-400">+₹20</span>
+        </button>
+        <button onclick="addCafeCartItem('Popcorn', 20)" class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-left flex justify-between items-center transition">
+          <span class="text-xs font-semibold text-white">🍿 Popcorn</span><span class="font-mono text-xs font-bold text-sky-400">+₹20</span>
+        </button>
+        <button onclick="addCafeCartItem('Chips Pack', 30)" class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-left flex justify-between items-center transition">
+          <span class="text-xs font-semibold text-white">🍟 Chips</span><span class="font-mono text-xs font-bold text-sky-400">+₹30</span>
+        </button>
+        <button onclick="addCafeCartItem('Cold Drink', 40)" class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-left flex justify-between items-center transition">
+          <span class="text-xs font-semibold text-white">🥤 Cold Drink</span><span class="font-mono text-xs font-bold text-sky-400">+₹40</span>
+        </button>
+        <button onclick="addCafeCartItem('Cold Coffee', 90)" class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-left flex justify-between items-center transition">
+          <span class="text-xs font-semibold text-white">🧋 Cold Coffee</span><span class="font-mono text-xs font-bold text-sky-400">+₹90</span>
+        </button>
+        <button onclick="addCafeCartItem('Energy Drink', 125)" class="col-span-2 p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-left flex justify-between items-center transition">
+          <span class="text-xs font-semibold text-white">⚡ Energy Drink</span><span class="font-mono text-xs font-bold text-sky-400">+₹125</span>
+        </button>
+      </div>
+
+      <!-- Custom Cafe Item -->
+      <div class="flex gap-2 mb-3.5">
+        <input id="cafeCustomName" type="text" placeholder="Custom item (e.g. Maggi)"
+               class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-400" />
+        <input id="cafeCustomPrice" type="number" min="1" placeholder="₹"
+               class="w-20 px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-white focus:outline-none focus:border-amber-400" />
+        <button onclick="addCustomCafeItem()" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs shrink-0">
+          + Add
+        </button>
+      </div>
+
+      <!-- Current Cart -->
+      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Order Cart</div>
+      <div id="cafeCartList" class="space-y-1.5 max-h-28 overflow-y-auto mb-3.5"></div>
+
+      <!-- Editable Total + Dynamic UPI QR -->
+      <div class="bg-slate-950/90 rounded-xl p-3 border border-slate-800 mb-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-xs text-white">Total Payable (₹):</span>
+          <input id="cafeTotalInput" type="number" min="0" value="0" oninput="updateCafeQr()"
+                 class="w-24 px-2.5 py-1 rounded-lg bg-slate-900 border border-emerald-500/60 text-right font-mono font-extrabold text-sm text-emerald-400 focus:outline-none" />
+        </div>
+        <div class="flex items-center gap-3 pt-1 border-t border-slate-800/80">
+          <div class="bg-white p-1 rounded-lg shrink-0">
+            <img id="cafeQrImg" src="" alt="Cafe UPI QR" onerror="this.onerror=null;this.src='https://placehold.co/160x160/0f172a/38bdf8?text=UPI+Offline';" class="w-16 h-16 rounded block" />
+          </div>
+          <div class="text-[11px] space-y-0.5 flex-1">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-sky-300 uppercase text-[10px]">Cafe UPI QR</span>
+              <span id="cafeQrBadge" class="font-mono font-extrabold text-emerald-400">₹0</span>
+            </div>
+            <div class="font-mono text-[10px] text-slate-300 break-all">Karthikbhat969-2@okicici</div>
+            <button onclick="copyUpiId()" class="mt-0.5 px-2 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-sky-300 text-[10px] font-semibold">
+              Copy UPI ID
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1-Tap Settle -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="completeCafeSale('UPI')" class="py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-black text-xs tracking-wider shadow-lg shadow-emerald-500/20 transition">
+          ✅ PAID UPI
+        </button>
+        <button onclick="completeCafeSale('CASH')" class="py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display font-black text-xs tracking-wider shadow-lg shadow-amber-400/20 transition">
+          💵 PAID CASH
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 7: CLOUD SYNC MANAGER -->
+  <div id="cloudModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="glass rounded-2xl max-w-md w-full p-5 border border-emerald-400/40 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-3">
+        <h3 class="font-display font-bold text-base text-emerald-400">☁️ Cloud Sync (Firebase RTDB)</h3>
+        <button onclick="closeModal('cloudModal')" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+      <p class="text-xs text-slate-300 mb-3 leading-relaxed">
+        Timers run 100% locally with zero background auto-polling so sessions never auto-cancel. Every station update and completed bill automatically pushes to Firebase:
+      </p>
+      <div class="bg-slate-950 rounded-xl p-2.5 border border-slate-800 text-[11px] font-mono text-slate-300 space-y-1 mb-3">
+        <div>• Stations: <span class="text-sky-400">/pos_stations.json</span></div>
+        <div>• Selected Bills: <span class="text-emerald-400">/pos_transactions/<span id="cloudDatePreview"></span>.json</span></div>
+        <div>• Last Sync: <span id="lastSyncTimeLabel" class="text-amber-300">Not synced yet</span></div>
+      </div>
+
+      <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Firebase Realtime Database URL</label>
+      <input id="fbUrlInput" type="url"
+             class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 font-mono text-xs text-white mb-3 focus:outline-none focus:border-sky-400" />
+
+      <div class="grid grid-cols-2 gap-2 mb-2">
+        <button onclick="pushAllToCloud(true)" class="py-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-300 font-bold text-xs transition">
+          ⬆️ Push to Cloud
+        </button>
+        <button onclick="pullAndMergeFromCloud(true)" class="py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-bold text-xs transition">
+          ⬇️ Pull from Cloud
+        </button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="restoreDefaultDbUrl()" class="py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 font-semibold text-xs transition">
+          Reset Default URL
+        </button>
+        <button onclick="saveDbUrlAndSync()" class="py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-bold text-xs tracking-wider transition">
+          Save &amp; Sync
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 8: CUSTOM CONFIRMATION DIALOG (REPLACES NATIVE confirm()) -->
+  <div id="confirmModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="glass rounded-2xl max-w-sm w-full p-5 border border-red-400/40 shadow-2xl">
+      <h3 id="confirmTitle" class="font-display font-bold text-base text-white mb-2">Confirm Action</h3>
+      <p id="confirmMessage" class="text-xs text-slate-300 leading-relaxed mb-4"></p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="closeModal('confirmModal')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs">
+          Cancel
+        </button>
+        <button id="confirmOkBtn" class="py-2.5 rounded-xl bg-red-500 hover:bg-red-400 text-white font-display font-bold text-xs tracking-wider">
+          CONFIRM
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <script>
+    /*************************************************************************
+     * 1. CRASH-PROOF STORAGE ENGINE (SAFE FALLBACK FOR SANDBOX / PREVIEW)
+     *************************************************************************/
+    const memoryFallback = {};
+
+    function safeGetItem(key) {
+      try {
+        const val = window.localStorage.getItem(key);
+        if (val !== null) return val;
+      } catch (err) {
+        // Fallback to in-memory store when storage is restricted
+      }
+      return Object.prototype.hasOwnProperty.call(memoryFallback, key) ? memoryFallback[key] : null;
+    }
+
+    function safeSetItem(key, value) {
+      memoryFallback[key] = String(value);
+      try {
+        window.localStorage.setItem(key, String(value));
+      } catch (err) {
+        // Ignore restricted preview/sandbox storage errors safely
+      }
+    }
+
+    /*************************************************************************
+     * 2. APP CONSTANTS & STATE INITIALIZATION
+     *************************************************************************/
+    const DEFAULT_DB_URL = "https://respawnx-ccdfc-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const UPI_ID = "Karthikbhat969-2@okicici";
+    const UPI_PAYEE = "RESPAWNX Gaming Lounge";
+
+    const KEYS = {
+      STATIONS: "rx_pos_v46_stations",
+      LEDGER: "rx_pos_v46_ledger",
+      DB_URL: "rx_pos_v46_db_url"
+    };
+
+    const PS5_GAMES = [
+      "GTA VI / GTA Online",
+      "EA Sports FC 26 (FIFA)",
+      "WWE 2K25",
+      "Call of Duty: Black Ops III",
+      "God of War Ragnarök",
+      "Marvel's Spider-Man 2",
+      "Mortal Kombat 1",
+      "Gran Turismo 7",
+      "Cricket 26",
+      "It Takes Two",
+      "Minecraft",
+      "Ghost of Tsushima"
+    ];
+
+    function getTodayYYYYMMDD() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function getLedgerStorageKey(dateKey) {
+      return `${KEYS.LEDGER}_${dateKey || getTodayYYYYMMDD()}`;
+    }
+
+    let dbUrl = (safeGetItem(KEYS.DB_URL) || DEFAULT_DB_URL).replace(/\/+$/, "");
+    let audioEnabled = true;
+    let audioCtx = null;
+
+    // Active modal contexts
+    let modalStationId = null;
+    let selectedLeavingPlayerId = null;
+
+    function createDefaultStations() {
+      return [1, 2, 3, 4].map(id => ({
+        id,
+        code: `PS5-0${id}`,
+        status: "IDLE", // IDLE | ACTIVE | PAUSED
+        customer: "",
+        game: PS5_GAMES[id - 1] || PS5_GAMES[0],
+        initialPlayers: id === 2 ? 2 : 1,
+        durationMins: 60, // 0 = Open Stopwatch
+        advancePaid: false,
+        advanceAmount: 0,
+        startTime: null,
+        pausedElapsedMs: 0,
+        playerLogs: [], // [{ id, label, status: "PLAYING"|"LEFT", joinedAtMin, lockedMins, customMins, note }]
+        snacks: [],
+        warned5m: false,
+        warnedEnd: false,
+        updatedAt: Date.now()
+      }));
+    }
+
+    function normalizeStation(raw, idx) {
+      const base = createDefaultStations()[idx];
+      if (!raw || typeof raw !== "object") return base;
+      const merged = {
+        ...base,
+        ...raw,
+        id: idx + 1,
+        code: `PS5-0${idx + 1}`,
+        snacks: Array.isArray(raw.snacks) ? raw.snacks : [],
+        playerLogs: Array.isArray(raw.playerLogs) ? raw.playerLogs : []
+      };
+      if (merged.status !== "IDLE" && merged.playerLogs.length === 0) {
+        const count = Math.max(1, Math.min(4, Number(merged.initialPlayers || merged.players || 1)));
+        merged.playerLogs = Array.from({ length: count }, (_, i) => ({
+          id: `p_${i + 1}`,
+          label: `P${i + 1}`,
+          status: "PLAYING",
+          joinedAtMin: 0,
+          lockedMins: null,
+          customMins: null,
+          note: ""
+        }));
+      }
+      return merged;
+    }
+
+    function loadStations() {
+      try {
+        const raw = safeGetItem(KEYS.STATIONS) || safeGetItem("rx_pos_v45_stations");
+        if (!raw) return createDefaultStations();
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed) || parsed.length !== 4) return createDefaultStations();
+        return parsed.map((st, idx) => normalizeStation(st, idx));
+      } catch (e) {
+        return createDefaultStations();
+      }
+    }
+
+    function loadLedger(dateKey = null) {
+      const targetDate = dateKey || getTodayYYYYMMDD();
+      try {
+        const datedRaw = safeGetItem(getLedgerStorageKey(targetDate));
+        if (datedRaw) {
+          const parsed = JSON.parse(datedRaw);
+          return Array.isArray(parsed) ? parsed : [];
+        }
+        // Safe one-time migration only for entries matching today's date
+        const legacyRaw = safeGetItem(KEYS.LEDGER) || safeGetItem("rx_pos_v45_ledger");
+        if (legacyRaw) {
+          const parsed = JSON.parse(legacyRaw);
+          if (Array.isArray(parsed)) {
+            return parsed.filter(tx => !tx.dateKey || tx.dateKey === targetDate);
+          }
+        }
+        return [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    let stations = loadStations();
+    let ledger = loadLedger();
+
+    // Multi-date ledger & standalone cafe cart state
+    let selectedLedgerDate = getTodayYYYYMMDD();
+    let viewingLedger = ledger;
+    let isLoadingHistory = false;
+    let cafeCart = [];
+
+    function getActiveLedgerArray() {
+      return selectedLedgerDate === getTodayYYYYMMDD() ? ledger : viewingLedger;
+    }
+
+    function setActiveLedgerArray(arr) {
+      const todayKey = getTodayYYYYMMDD();
+      if (selectedLedgerDate === todayKey) {
+        ledger = arr;
+        viewingLedger = ledger;
+        safeSetItem(getLedgerStorageKey(todayKey), JSON.stringify(ledger));
+      } else {
+        viewingLedger = arr;
+        safeSetItem(getLedgerStorageKey(selectedLedgerDate), JSON.stringify(viewingLedger));
+      }
+    }
+
+    /*************************************************************************
+     * 3. OFFICIAL RESPAWNX PER-PLAYER SLAB PRICING & BILL ENGINE
+     * 30m=₹40 | 1hr=₹70 | 1.5hr=₹110 | 2hr=₹140 | 3hr=₹210
+     *************************************************************************/
+    function calculatePlayerSlab(mins) {
+      const blocksOf30 = Math.ceil(Math.max(1, Number(mins) || 1) / 30);
+      const fullHours = Math.floor(blocksOf30 / 2);
+      const remHalf = blocksOf30 % 2;
+      return (fullHours * 70) + (remHalf * 40);
+    }
+
+    function getElapsedMs(st) {
+      if (!st || st.status === "IDLE") return 0;
+      if (st.status === "PAUSED") return Number(st.pausedElapsedMs) || 0;
+      const start = Number(st.startTime) || Date.now();
+      return (Number(st.pausedElapsedMs) || 0) + Math.max(0, Date.now() - start);
+    }
+
+    function getPlayerBillableMins(st, p, elapsedMs) {
+      if (p.status === "LEFT") {
+        return Math.max(1, Number(p.lockedMins) || 30);
+      }
+      if (p.customMins !== null && p.customMins !== undefined && Number(p.customMins) > 0) {
+        return Number(p.customMins);
+      }
+      if (Number(st.durationMins) > 0) {
+        return Math.max(1, Number(st.durationMins) - (Number(p.joinedAtMin) || 0));
+      }
+      const elapsedMins = Math.max(1, Math.ceil(elapsedMs / 60000));
+      return Math.max(1, elapsedMins - (Number(p.joinedAtMin) || 0));
+    }
+
+    function getStationBill(st) {
+      const elapsedMs = getElapsedMs(st);
+      const elapsedMins = Math.max(1, Math.ceil(elapsedMs / 60000));
+      const breakdown = (st.playerLogs || []).map(p => {
+        const mins = getPlayerBillableMins(st, p, elapsedMs);
+        const cost = calculatePlayerSlab(mins);
+        return { ...p, mins, cost };
+      });
+      const gamingTotal = breakdown.reduce((sum, item) => sum + item.cost, 0);
+      const snacksTotal = (st.snacks || []).reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+      const advanceDed = st.advancePaid ? (Number(st.advanceAmount) || (Number(st.initialPlayers) * 20)) : 0;
+      const netPayable = Math.max(0, gamingTotal + snacksTotal - advanceDed);
+      const activePlayingCount = breakdown.filter(p => p.status === "PLAYING").length;
+
+      return {
+        elapsedMs,
+        elapsedMins,
+        breakdown,
+        gamingTotal,
+        snacksTotal,
+        advanceDed,
+        netPayable,
+        activePlayingCount
+      };
+    }
+
+    function formatPlayerSummary(breakdown) {
+      if (!breakdown || !breakdown.length) return "1P (60m)";
+      const counts = {};
+      breakdown.forEach(p => {
+        counts[p.mins] = (counts[p.mins] || 0) + 1;
+      });
+      const parts = Object.keys(counts)
+        .map(Number)
+        .sort((a, b) => b - a)
+        .map(m => `${counts[m]}×${m}m`);
+      return `${breakdown.length}P (${parts.join(", ")})`;
+    }
+
+    /*************************************************************************
+     * 4. FIREBASE REALTIME DATABASE ONE-WAY PUSH + MANUAL PULL
+     *************************************************************************/
+    function persistAndSync(pushStations = true, pushTransactions = false, txDateKey = null) {
+      const todayKey = getTodayYYYYMMDD();
+      safeSetItem(KEYS.STATIONS, JSON.stringify(stations));
+      safeSetItem(getLedgerStorageKey(todayKey), JSON.stringify(ledger));
+      if (selectedLedgerDate !== todayKey) {
+        safeSetItem(getLedgerStorageKey(selectedLedgerDate), JSON.stringify(viewingLedger));
+      }
+      if (pushStations) pushStationsToFirebase();
+      if (pushTransactions) pushTransactionsToFirebase(txDateKey || todayKey);
+    }
+
+    function setCloudIndicator(online, text) {
+      const dot = document.getElementById("cloudDot");
+      const lbl = document.getElementById("cloudStatusText");
+      if (dot) dot.className = `w-1.5 h-1.5 rounded-full ${online ? "bg-emerald-400" : "bg-amber-400"}`;
+      if (lbl) lbl.textContent = text;
+    }
+
+    async function pushStationsToFirebase() {
+      if (!dbUrl) return;
+      const payload = {};
+      stations.forEach(st => {
+        payload[st.code] = { ...st, syncedAt: Date.now() };
+      });
+      try {
+        const res = await fetch(`${dbUrl}/pos_stations.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          setCloudIndicator(true, "CLOUD LIVE");
+          const ts = document.getElementById("lastSyncTimeLabel");
+          if (ts) ts.textContent = new Date().toLocaleTimeString();
+        } else {
+          setCloudIndicator(false, "LOCAL ACTIVE");
+        }
+      } catch (e) {
+        setCloudIndicator(false, "LOCAL ACTIVE");
+      }
+    }
+
+    async function pushTransactionsToFirebase(targetDateKey = null) {
+      if (!dbUrl) return;
+      const dateKey = targetDateKey || getTodayYYYYMMDD();
+      const payload = dateKey === getTodayYYYYMMDD() ? ledger : viewingLedger;
+      try {
+        const res = await fetch(`${dbUrl}/pos_transactions/${dateKey}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          setCloudIndicator(true, "CLOUD LIVE");
+          const ts = document.getElementById("lastSyncTimeLabel");
+          if (ts) ts.textContent = new Date().toLocaleTimeString();
+        } else {
+          setCloudIndicator(false, "LOCAL ACTIVE");
+        }
+      } catch (e) {
+        setCloudIndicator(false, "LOCAL ACTIVE");
+      }
+    }
+
+    async function pushAllToCloud(showMsg) {
+      await Promise.all([
+        pushStationsToFirebase(),
+        pushTransactionsToFirebase(selectedLedgerDate)
+      ]);
+      if (showMsg) showToast(`⬆️ Pushed stations & bills (${selectedLedgerDate}) to Firebase!`);
+    }
+
+    async function pullAndMergeFromCloud(showMsg) {
+      if (!dbUrl) return;
+      const targetDate = selectedLedgerDate || getTodayYYYYMMDD();
+      const isToday = targetDate === getTodayYYYYMMDD();
+      try {
+        const [stRes, txRes] = await Promise.all([
+          fetch(`${dbUrl}/pos_stations.json`),
+          fetch(`${dbUrl}/pos_transactions/${targetDate}.json`)
+        ]);
+
+        if (stRes.ok) {
+          const stData = await stRes.json();
+          if (stData && typeof stData === "object") {
+            stations = [0, 1, 2, 3].map(idx => {
+              const code = `PS5-0${idx + 1}`;
+              const remote = stData[code] || stData[idx];
+              const local = stations[idx];
+              if (!remote) return local;
+              return normalizeStation(remote, idx);
+            });
+          }
+        }
+
+        if (txRes.ok) {
+          const txData = await txRes.json();
+          if (txData) {
+            const remoteList = Array.isArray(txData)
+              ? txData.filter(Boolean)
+              : Object.values(txData).filter(Boolean);
+            const currentArr = getActiveLedgerArray();
+            const mapById = new Map();
+            currentArr.forEach(item => { if (item && item.id) mapById.set(String(item.id), item); });
+            remoteList.forEach(item => { if (item && item.id) mapById.set(String(item.id), item); });
+            const merged = Array.from(mapById.values()).sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
+            setActiveLedgerArray(merged);
+          }
+        }
+
+        renderStations();
+        renderLedger();
+        updateKPIs();
+        safeSetItem(KEYS.STATIONS, JSON.stringify(stations));
+        setCloudIndicator(true, "CLOUD LIVE");
+        const ts = document.getElementById("lastSyncTimeLabel");
+        if (ts) ts.textContent = new Date().toLocaleTimeString();
+        closeModal("cloudModal");
+        if (showMsg) showToast(`⬇️ Pulled stations & bills for ${isToday ? "today" : targetDate}!`);
+      } catch (err) {
+        showToast("⚠️ Unable to reach Firebase right now.");
+      }
+    }
+
+    /*************************************************************************
+     * 5. WEB AUDIO ALERTS, CLIPBOARD & TOAST SYSTEM
+     *************************************************************************/
+    function playChime(kind) {
+      if (!audioEnabled) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const freqs = kind === "start" ? [523, 659, 784]
+                    : kind === "warn"  ? [660, 880]
+                    : [920, 460, 920];
+        freqs.forEach((f, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = kind === "over" ? "sawtooth" : "sine";
+          osc.frequency.setValueAtTime(f, now + i * 0.11);
+          gain.gain.setValueAtTime(0.12, now + i * 0.11);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.22);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + i * 0.11);
+          osc.stop(now + i * 0.11 + 0.22);
+        });
+      } catch (e) {}
+    }
+
+    function toggleAudio() {
+      audioEnabled = !audioEnabled;
+      const btn = document.getElementById("audioBtn");
+      if (btn) btn.textContent = audioEnabled ? "🔊 Alerts ON" : "🔇 Alerts OFF";
+      if (audioEnabled) playChime("start");
+    }
+
+    function copyUpiId() {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = UPI_ID;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(`📋 Copied UPI ID: ${UPI_ID}`);
+      } catch (err) {
+        showToast(`UPI ID: ${UPI_ID}`);
+      }
+    }
+
+    function showToast(msg) {
+      const wrap = document.getElementById("toastContainer");
+      if (!wrap) return;
+      const el = document.createElement("div");
+      el.className = "glass px-3.5 py-2.5 rounded-xl border-l-4 border-sky-400 text-xs font-semibold text-white shadow-xl";
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[ch]));
+    }
+
+    /*************************************************************************
+     * 6. RENDER 4 PS5 FLOOR TERMINALS
+     *************************************************************************/
+    function buildPlayerChipsHtml(breakdown) {
+      return breakdown.map(p => {
+        if (p.status === "LEFT") {
+          return `<span class="px-2 py-1 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-300 font-mono text-[10px] font-bold">${p.label} Left • ${p.mins}m ₹${p.cost}</span>`;
+        }
+        if (p.joinedAtMin > 0 || p.note === "Joined Late") {
+          return `<span class="px-2 py-1 rounded-lg bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 font-mono text-[10px] font-bold">${p.label} Joined • ${p.mins}m ₹${p.cost}</span>`;
+        }
+        return `<span class="px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-mono text-[10px] font-bold">${p.label} • ${p.mins}m ₹${p.cost}</span>`;
+      }).join("");
+    }
+
+    function renderStations() {
+      const grid = document.getElementById("stationsGrid");
+      if (!grid) return;
+
+      grid.innerHTML = stations.map(st => {
+        if (st.status === "IDLE") {
+          const previewPerPlayer = calculatePlayerSlab(st.durationMins || 60);
+          const previewTotal = previewPerPlayer * st.initialPlayers;
+          const advAmt = st.initialPlayers * 20;
+
+          return `
+            <div class="glass st-idle rounded-2xl p-4 flex flex-col justify-between gap-3.5 transition">
+              <div class="space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-display font-black text-sm flex items-center justify-center">
+                      0${st.id}
+                    </span>
+                    <div>
+                      <h3 class="font-display font-bold text-base text-white">${st.code}</h3>
+                      <p class="text-[11px] text-slate-400">43" 4K QLED HDR • DualSense</p>
+                    </div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-mono font-bold">
+                    ● AVAILABLE
+                  </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Customer Name</label>
+                    <input
+                      type="text"
+                      value="${escapeHtml(st.customer)}"
+                      oninput="updateIdleField(${st.id}, 'customer', this.value)"
+                      placeholder="Walk-in Player"
+                      class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-800 text-xs text-white focus:outline-none focus:border-sky-400"
+                    />
+                  </div>
+                  <div>
+                    <label class="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">PS5 Game</label>
+                    <select
+                      onchange="updateIdleField(${st.id}, 'game', this.value)"
+                      class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-800 text-xs text-white focus:outline-none focus:border-sky-400"
+                    >
+                      ${PS5_GAMES.map(g => `<option value="${escapeHtml(g)}" ${st.game === g ? "selected" : ""}>${escapeHtml(g)}</option>`).join("")}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="flex items-center justify-between text-[10px] uppercase tracking-wider font-bold mb-1">
+                    <span class="text-slate-400">Initial Players</span>
+                    <span class="text-sky-400 font-mono">₹${st.initialPlayers * 40}/30m • ₹${st.initialPlayers * 70}/hr</span>
+                  </div>
+                  <div class="grid grid-cols-4 gap-2">
+                    ${[1, 2, 3, 4].map(p => `
+                      <button
+                        onclick="setIdleOption(${st.id}, 'initialPlayers', ${p})"
+                        class="py-2 rounded-xl font-mono text-xs font-extrabold border transition ${
+                          st.initialPlayers === p
+                            ? "bg-sky-500/25 border-sky-400 text-sky-300"
+                            : "bg-slate-950/80 border-slate-800 text-slate-400 hover:border-slate-700"
+                        }"
+                      >${p}P</button>
+                    `).join("")}
+                  </div>
+                </div>
+
+                <div>
+                  <label class="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Session Timer Mode</label>
+                  <div class="grid grid-cols-3 gap-2">
+                    ${[
+                      { label: "30 Min", val: 30 },
+                      { label: "1 Hour", val: 60 },
+                      { label: "1.5 Hrs", val: 90 },
+                      { label: "2 Hours", val: 120 },
+                      { label: "3 Hours", val: 180 },
+                      { label: "Open ⏱️", val: 0 }
+                    ].map(m => `
+                      <button
+                        onclick="setIdleOption(${st.id}, 'durationMins', ${m.val})"
+                        class="py-2 rounded-xl text-xs font-bold border transition ${
+                          st.durationMins === m.val
+                            ? "bg-indigo-500/25 border-indigo-400 text-indigo-200"
+                            : "bg-slate-950/80 border-slate-800 text-slate-400 hover:border-slate-700"
+                        }"
+                      >${m.label}</button>
+                    `).join("")}
+                  </div>
+                </div>
+
+                <label class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-800 cursor-pointer text-xs">
+                  <span class="text-slate-300 font-medium">🛡️ Online Advance Paid (<span class="text-emerald-400 font-mono font-bold">₹${advAmt}</span>)</span>
+                  <input
+                    type="checkbox"
+                    ${st.advancePaid ? "checked" : ""}
+                    onchange="setIdleOption(${st.id}, 'advancePaid', this.checked)"
+                    class="w-4 h-4 accent-sky-400 rounded"
+                  />
+                </label>
+              </div>
+
+              <button
+                onclick="startStation(${st.id})"
+                class="w-full py-3 rounded-xl bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500 hover:from-sky-300 hover:to-indigo-400 text-slate-950 font-display font-black text-xs md:text-sm tracking-wider shadow-lg shadow-sky-500/20 transition"
+              >
+                ▶ START ${st.code} (${st.durationMins > 0 ? "₹" + previewTotal : "OPEN STOPWATCH"})
+              </button>
+            </div>
+          `;
+        }
+
+        // ACTIVE OR PAUSED CARD
+        const bill = getStationBill(st);
+        const canAddPlayer = bill.activePlayingCount < 4;
+        const canEndPlayer = bill.activePlayingCount > 1;
+        const startedText = st.startTime
+          ? new Date(st.startTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+          : "Paused";
+
+        return `
+          <div id="card-${st.id}" class="glass st-active rounded-2xl p-4 flex flex-col justify-between gap-3 transition">
+            <div class="space-y-3">
+              <!-- Active Header -->
+              <div class="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-300 font-display font-black text-sm flex items-center justify-center">
+                    0${st.id}
+                  </span>
+                  <div>
+                    <div class="flex items-center gap-1.5">
+                      <h3 class="font-display font-bold text-base text-white">${st.code}</h3>
+                      <span class="text-[11px] font-mono font-bold text-sky-400">• ${bill.activePlayingCount} Active</span>
+                    </div>
+                    <p class="text-xs text-sky-200 font-semibold">${escapeHtml(st.customer || "Walk-in Player")} <span class="text-slate-400 font-normal">• ${escapeHtml(st.game)}</span></p>
+                  </div>
+                </div>
+                <span id="badge-${st.id}" class="px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40 text-[10px] font-mono font-bold">
+                  ${st.status === "PAUSED" ? "⏸ PAUSED" : "● IN SESSION"}
+                </span>
+              </div>
+
+              <!-- Big Digital Countdown / Stopwatch -->
+              <div class="bg-slate-950/95 rounded-2xl p-3.5 border border-slate-800 text-center">
+                <div class="flex items-center justify-between text-[10px] uppercase tracking-wider text-slate-400 font-bold mb-1">
+                  <span>${st.durationMins > 0 ? `Countdown (${st.durationMins}m)` : "Open Stopwatch"}</span>
+                  <span>Started: ${startedText}</span>
+                </div>
+                <div id="clock-${st.id}" class="font-mono font-extrabold text-3xl md:text-4xl text-sky-300 tracking-wider my-1">
+                  00:00:00
+                </div>
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-2">
+                  <div id="bar-${st.id}" class="h-full bg-sky-400 transition-all duration-300" style="width: 100%"></div>
+                </div>
+              </div>
+
+              <!-- Individual Player Chips -->
+              <div id="chips-${st.id}" class="flex flex-wrap gap-1.5">
+                ${buildPlayerChipsHtml(bill.breakdown)}
+              </div>
+
+              <!-- Live Bill Strip -->
+              <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-800 text-xs">
+                <div class="flex items-center flex-wrap gap-1.5">
+                  <span class="text-slate-400">Live Bill:</span>
+                  <span id="bill-${st.id}" class="font-display font-black text-base text-emerald-400">₹${bill.netPayable}</span>
+                  <span id="billMeta-${st.id}" class="text-[10px] font-mono text-slate-400">(Game ₹${bill.gamingTotal}${bill.snacksTotal > 0 ? ` + Snacks ₹${bill.snacksTotal}` : ""}${bill.advanceDed > 0 ? ` - Adv ₹${bill.advanceDed}` : ""})</span>
+                </div>
+              </div>
+
+              <!-- Mid-Session Player & Add-On Bar -->
+              <div class="grid grid-cols-4 gap-1.5 text-[11px] font-bold">
+                <button
+                  onclick="openAddPlayerModal(${st.id})"
+                  ${canAddPlayer ? "" : "disabled"}
+                  class="py-2 px-1 rounded-xl border transition ${
+                    canAddPlayer
+                      ? "bg-cyan-500/15 hover:bg-cyan-500/25 border-cyan-400/40 text-cyan-300"
+                      : "bg-slate-900/50 border-slate-800 text-slate-600 cursor-not-allowed"
+                  }"
+                >➕ Add P</button>
+
+                <button
+                  onclick="openEndPlayerModal(${st.id})"
+                  ${canEndPlayer ? "" : "disabled"}
+                  class="py-2 px-1 rounded-xl border transition ${
+                    canEndPlayer
+                      ? "bg-amber-500/15 hover:bg-amber-500/25 border-amber-400/40 text-amber-300"
+                      : "bg-slate-900/50 border-slate-800 text-slate-600 cursor-not-allowed"
+                  }"
+                >➖ End 1P</button>
+
+                <button
+                  onclick="openSnackModal(${st.id})"
+                  class="py-2 px-1 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 transition"
+                >🍿 +Snacks</button>
+
+                <button
+                  onclick="openMoveModal(${st.id})"
+                  class="py-2 px-1 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-300 transition"
+                >⇄ Move</button>
+              </div>
+
+              <!-- Time Extensions & Pause -->
+              <div class="grid grid-cols-4 gap-1.5 text-xs font-bold">
+                <button onclick="extendStation(${st.id}, 15)" class="py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-sky-300 transition">+15m</button>
+                <button onclick="extendStation(${st.id}, 30)" class="py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-sky-300 transition">+30m</button>
+                <button onclick="extendStation(${st.id}, 60)" class="py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-sky-300 transition">+1 Hr</button>
+                <button onclick="togglePauseStation(${st.id})" class="py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/40 text-indigo-300 transition">
+                  ${st.status === "PAUSED" ? "▶ Resume" : "⏸ Pause"}
+                </button>
+              </div>
+            </div>
+
+            <!-- End & Bill + Cancel -->
+            <div class="grid grid-cols-3 gap-2 pt-1">
+              <button
+                onclick="openCheckoutModal(${st.id})"
+                class="col-span-2 py-3 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 font-display font-black text-xs md:text-sm tracking-wider shadow-lg shadow-emerald-500/20 transition"
+              >💳 END &amp; BILL</button>
+              <button
+                onclick="promptCancelStation(${st.id})"
+                class="py-3 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 font-bold text-xs transition"
+              >✕ Cancel</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      updateLiveClocks();
+      updateKPIs();
+    }
+
+    /*************************************************************************
+     * 7. STATION ACTIONS: START, PAUSE, EXTEND, CANCEL, TRANSFER
+     *************************************************************************/
+    function updateIdleField(id, field, val) {
+      const st = stations.find(s => s.id === id);
+      if (!st || st.status !== "IDLE") return;
+      st[field] = val;
+      st.updatedAt = Date.now();
+      safeSetItem(KEYS.STATIONS, JSON.stringify(stations));
+    }
+
+    function setIdleOption(id, field, val) {
+      const st = stations.find(s => s.id === id);
+      if (!st || st.status !== "IDLE") return;
+      st[field] = val;
+      st.updatedAt = Date.now();
+      renderStations();
+      safeSetItem(KEYS.STATIONS, JSON.stringify(stations));
+    }
+
+    function startStation(id) {
+      const st = stations.find(s => s.id === id);
+      if (!st) return;
+
+      const count = Math.max(1, Math.min(4, Number(st.initialPlayers) || 1));
+      st.status = "ACTIVE";
+      st.startTime = Date.now();
+      st.pausedElapsedMs = 0;
+      st.advanceAmount = st.advancePaid ? (count * 20) : 0;
+      st.snacks = [];
+      st.warned5m = false;
+      st.warnedEnd = false;
+      st.playerLogs = Array.from({ length: count }, (_, i) => ({
+        id: `p_${Date.now()}_${i + 1}`,
+        label: `P${i + 1}`,
+        status: "PLAYING",
+        joinedAtMin: 0,
+        lockedMins: null,
+        customMins: null,
+        note: ""
+      }));
+      st.updatedAt = Date.now();
+
+      playChime("start");
+      renderStations();
+      updateKPIs();
+      persistAndSync(true, false);
+      showToast(`▶ ${st.code} started (${count}P • ${st.durationMins > 0 ? st.durationMins + "m" : "Stopwatch"})`);
+    }
+
+    function togglePauseStation(id) {
+      const st = stations.find(s => s.id === id);
+      if (!st || st.status === "IDLE") return;
+      if (st.status === "ACTIVE") {
+        st.pausedElapsedMs = getElapsedMs(st);
+        st.startTime = null;
+        st.status = "PAUSED";
+        showToast(`⏸ ${st.code} paused`);
+      } else {
+        st.startTime = Date.now();
+        st.status = "ACTIVE";
+        showToast(`▶ ${st.code} resumed`);
+      }
+      st.updatedAt = Date.now();
+      renderStations();
+      persistAndSync(true, false);
+    }
+
+    function extendStation(id, addMins) {
+      const st = stations.find(s => s.id === id);
+      if (!st || st.status === "IDLE") return;
+      if (st.durationMins === 0) {
+        const curMins = Math.ceil(getElapsedMs(st) / 60000);
+        st.durationMins = curMins + addMins;
+      } else {
+        st.durationMins = Number(st.durationMins) + addMins;
+      }
+      st.playerLogs.forEach(p => {
+        if (p.status === "PLAYING" && p.customMins !== null && p.customMins !== undefined) {
+          p.customMins = Number(p.customMins) + addMins;
+        }
+      });
+      st.warned5m = false;
+      st.warnedEnd = false;
+      st.updatedAt = Date.now();
+
+      renderStations();
+      updateKPIs();
+      persistAndSync(true, false);
+      showToast(`⏱️ ${st.code} extended by +${addMins}m`);
+    }
+
+    function resetStationToIdle(st) {
+      st.status = "IDLE";
+      st.customer = "";
+      st.initialPlayers = 1;
+      st.durationMins = 60;
+      st.advancePaid = false;
+      st.advanceAmount = 0;
+      st.startTime = null;
+      st.pausedElapsedMs = 0;
+      st.playerLogs = [];
+      st.snacks = [];
+      st.warned5m = false;
+      st.warnedEnd = false;
+      st.updatedAt = Date.now();
+    }
+
+    function promptCancelStation(id) {
+      const st = stations.find(s => s.id === id);
+      if (!st) return;
+      openConfirmDialog(
+        `Cancel ${st.code}?`,
+        `Cancel the running session on ${st.code} (${st.customer || "Walk-in"}) without logging a bill?`,
+        () => {
+          resetStationToIdle(st);
+          renderStations();
+          updateKPIs();
+          persistAndSync(true, false);
+          showToast(`✕ ${st.code} cancelled and reset`);
+        }
+      );
+    }
+
+    // Station Transfer Modal
+    function openMoveModal(id) {
+      modalStationId = id;
+      const src = stations.find(s => s.id === id);
+      if (!src) return;
+      document.getElementById("moveModalTitle").textContent = `⇄ Transfer ${src.code} Session`;
+      const idleTargets = stations.filter(s => s.status === "IDLE" && s.id !== id);
+      const wrap = document.getElementById("moveTargetsContainer");
+
+      if (!idleTargets.length) {
+        wrap.innerHTML = `<div class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs text-amber-300 text-center">No available PS5 stations right now.</div>`;
+      } else {
+        wrap.innerHTML = idleTargets.map(t => `
+          <button onclick="confirmMoveStation(${t.id})" class="w-full p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-sky-500/30 flex items-center justify-between transition">
+            <span class="font-display font-bold text-sm text-white">Move to ${t.code}</span>
+            <span class="text-xs font-mono text-emerald-400">● AVAILABLE →</span>
+          </button>
+        `).join("");
+      }
+      openModal("moveModal");
+    }
+
+    function confirmMoveStation(targetId) {
+      const src = stations.find(s => s.id === modalStationId);
+      const dst = stations.find(s => s.id === targetId);
+      if (!src || !dst || dst.status !== "IDLE") return;
+
+      dst.status = src.status;
+      dst.customer = src.customer;
+      dst.game = src.game;
+      dst.initialPlayers = src.initialPlayers;
+      dst.durationMins = src.durationMins;
+      dst.advancePaid = src.advancePaid;
+      dst.advanceAmount = src.advanceAmount;
+      dst.startTime = src.startTime;
+      dst.pausedElapsedMs = src.pausedElapsedMs;
+      dst.playerLogs = JSON.parse(JSON.stringify(src.playerLogs || []));
+      dst.snacks = JSON.parse(JSON.stringify(src.snacks || []));
+      dst.warned5m = src.warned5m;
+      dst.warnedEnd = src.warnedEnd;
+      dst.updatedAt = Date.now();
+
+      resetStationToIdle(src);
+      closeModal("moveModal");
+      renderStations();
+      updateKPIs();
+      persistAndSync(true, false);
+      showToast(`⇄ Moved session from ${src.code} to ${dst.code}`);
+    }
+
+    /*************************************************************************
+     * 8. ADD PLAYER MID-SESSION (OPTION A) & END 1 PLAYER EARLY
+     *************************************************************************/
+    function openAddPlayerModal(id) {
+      modalStationId = id;
+      const st = stations.find(s => s.id === id);
+      if (!st) return;
+
+      const bill = getStationBill(st);
+      if (bill.activePlayingCount >= 4) {
+        showToast("Max 4 active controllers on one PS5.");
+        return;
+      }
+
+      const nextLabel = `P${st.playerLogs.length + 1}`;
+      const elapsedMinsRounded = Math.round(bill.elapsedMs / 60000);
+      const isFixed = Number(st.durationMins) > 0;
+      const autoRemMins = isFixed ? Math.max(1, Number(st.durationMins) - elapsedMinsRounded) : 30;
+      const autoCost = calculatePlayerSlab(autoRemMins);
+
+      document.getElementById("addPlayerTitle").textContent = `➕ Add ${nextLabel} to ${st.code}`;
+      document.getElementById("addPlayerInfo").innerHTML = isFixed
+        ? `Station has <span class="text-cyan-300 font-mono font-bold">${autoRemMins} min</span> remaining (elapsed ${elapsedMinsRounded}m of ${st.durationMins}m). Adding <span class="text-white font-bold">${nextLabel}</span> keeps the main timer running untouched.`
+        : `Station is on <span class="text-cyan-300 font-mono font-bold">Open Stopwatch</span> (${elapsedMinsRounded}m elapsed). Choose how to track <span class="text-white font-bold">${nextLabel}</span>:`;
+
+      const opts = [];
+      if (isFixed) {
+        opts.push({
+          title: `Remaining Time (Auto: ${autoRemMins}m)`,
+          sub: `Joins now for remaining duration`,
+          cost: autoCost,
+          mode: "AUTO",
+          mins: autoRemMins,
+          joinedAtMin: Math.max(0, Number(st.durationMins) - autoRemMins)
+        });
+      } else {
+        opts.push({
+          title: `Live Stopwatch (From Now)`,
+          sub: `Counts from ${elapsedMinsRounded}m elapsed onward`,
+          cost: 40,
+          mode: "AUTO_OPEN",
+          mins: null,
+          joinedAtMin: elapsedMinsRounded
+        });
+      }
+
+      [30, 60, 90].forEach(preset => {
+        opts.push({
+          title: `${preset === 30 ? "30 Min" : preset === 60 ? "1 Hour" : "1.5 Hrs"} Slab`,
+          sub: `Fixed ${preset}m add-on for ${nextLabel}`,
+          cost: calculatePlayerSlab(preset),
+          mode: "PRESET",
+          mins: preset,
+          joinedAtMin: elapsedMinsRounded
+        });
+      });
+
+      document.getElementById("addPlayerOptions").innerHTML = opts.map((o, idx) => `
+        <button
+          onclick="confirmAddPlayer('${o.mode}', ${o.mins === null ? "null" : o.mins}, ${o.joinedAtMin})"
+          class="w-full p-3 rounded-xl ${idx === 0 ? "bg-cyan-500/15 border-cyan-400/50 hover:bg-cyan-500/25" : "bg-slate-900 border-slate-700 hover:bg-slate-800"} border flex items-center justify-between text-left transition"
+        >
+          <div>
+            <div class="text-xs font-bold text-white">${o.title}</div>
+            <div class="text-[11px] text-slate-400">${o.sub}</div>
+          </div>
+          <span class="font-mono font-extrabold text-sm ${idx === 0 ? "text-cyan-300" : "text-emerald-400"}">+₹${o.cost}</span>
+        </button>
+      `).join("");
+
+      openModal("addPlayerModal");
+    }
+
+    function confirmAddPlayer(mode, presetMins, joinedAtMin) {
+      const st = stations.find(s => s.id === modalStationId);
+      if (!st) return;
+
+      const nextLabel = `P${st.playerLogs.length + 1}`;
+      st.playerLogs.push({
+        id: `p_${Date.now()}_${st.playerLogs.length + 1}`,
+        label: nextLabel,
+        status: "PLAYING",
+        joinedAtMin: Number(joinedAtMin) || 0,
+        lockedMins: null,
+        customMins: mode === "PRESET" ? Number(presetMins) : null,
+        note: "Joined Late"
+      });
+      st.updatedAt = Date.now();
+
+      closeModal("addPlayerModal");
+      renderStations();
+      updateKPIs();
+      persistAndSync(true, false);
+      showToast(`➕ Added ${nextLabel} to ${st.code}`);
+    }
+
+    // End 1 Player Early Modal
+    function openEndPlayerModal(id) {
+      modalStationId = id;
+      const st = stations.find(s => s.id === id);
+      if (!st) return;
+
+      const bill = getStationBill(st);
+      const playingList = bill.breakdown.filter(p => p.status === "PLAYING");
+      if (playingList.length <= 1) {
+        showToast("Only 1 active player left — use End & Bill to close station.");
+        return;
+      }
+
+      selectedLeavingPlayerId = playingList[playingList.length - 1].id;
+      document.getElementById("endPlayerTitle").textContent = `➖ End 1 Player Early • ${st.code}`;
+
+      renderEndPlayerSelector(playingList);
+      populateEndPlayerDurations(st, playingList[playingList.length - 1]);
+      openModal("endPlayerModal");
+    }
+
+    function renderEndPlayerSelector(playingList) {
+      const row = document.getElementById("endPlayerSelectRow");
+      row.innerHTML = playingList.map(p => `
+        <button
+          onclick="selectLeavingPlayer('${p.id}')"
+          class="px-3 py-1.5 rounded-xl font-mono text-xs font-bold border transition ${
+            selectedLeavingPlayerId === p.id
+              ? "bg-amber-500/25 border-amber-400 text-amber-200"
+              : "bg-slate-900 border-slate-700 text-slate-400 hover:border-slate-600"
+          }"
+        >${p.label} (${p.mins}m)</button>
+      `).join("");
+    }
+
+    function selectLeavingPlayer(playerId) {
+      const st = stations.find(s => s.id === modalStationId);
+      if (!st) return;
+      selectedLeavingPlayerId = playerId;
+      const bill = getStationBill(st);
+      const playingList = bill.breakdown.filter(p => p.status === "PLAYING");
+      const chosen = playingList.find(p => p.id === playerId) || playingList[0];
+      renderEndPlayerSelector(playingList);
+      populateEndPlayerDurations(st, chosen);
+    }
+
+    function populateEndPlayerDurations(st, playerObj) {
+      const elapsedMins = Math.max(1, Math.round(getElapsedMs(st) / 60000));
+      const playedSoFar = Math.max(1, elapsedMins - (Number(playerObj.joinedAtMin) || 0));
+      const defaultMins = playedSoFar <= 35 ? 30 : playedSoFar <= 65 ? 60 : playedSoFar <= 95 ? 90 : playedSoFar;
+
+      document.getElementById("endPlayerMinsInput").value = defaultMins;
+      updateEndPlayerPreview();
+
+      const presets = [
+        { label: "30 Min", mins: 30 },
+        { label: "1 Hour", mins: 60 },
+        { label: "1.5 Hrs", mins: 90 },
+        { label: `Exact (${playedSoFar}m)`, mins: playedSoFar }
+      ];
+
+      document.getElementById("endPlayerDurationBtns").innerHTML = presets.map(pr => `
+        <button
+          onclick="setEndPlayerMins(${pr.mins})"
+          class="py-2 px-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 flex items-center justify-between text-xs transition"
+        >
+          <span class="font-semibold text-white">${pr.label}</span>
+          <span class="font-mono font-bold text-amber-300">₹${calculatePlayerSlab(pr.mins)}</span>
+        </button>
+      `).join("");
+    }
+
+    function setEndPlayerMins(mins) {
+      document.getElementById("endPlayerMinsInput").value = mins;
+      updateEndPlayerPreview();
+    }
+
+    function updateEndPlayerPreview() {
+      const mins = Math.max(1, Math.round(Number(document.getElementById("endPlayerMinsInput").value) || 30));
+      document.getElementById("endPlayerCostPreview").textContent = `₹${calculatePlayerSlab(mins)}`;
+    }
+
+    function confirmEndPlayerEarly() {
+      const st = stations.find(s => s.id === modalStationId);
+      if (!st) return;
+      const target = (st.playerLogs || []).find(p => p.id === selectedLeavingPlayerId);
+      if (!target) return;
+
+      const mins = Math.max(1, Math.round(Number(document.getElementById("endPlayerMinsInput").value) || 30));
+      target.status = "LEFT";
+      target.lockedMins = mins;
+      target.note = `Left at ${mins}m`;
+      st.updatedAt = Date.now();
+
+      closeModal("endPlayerModal");
+      renderStations();
+      updateKPIs();
+      persistAndSync(true, false);
+      showToast(`➖ ${target.label} locked at ${mins}m (₹${calculatePlayerSlab(mins)})`);
+    }
+
+    /*************************************************************************
+     * 9. STATION SNACKS & CUSTOM ITEMS
+     *************************************************************************/
+    function openSnackModal(id) {
+      modalStationId = id;
+      const st = stations.find(s => s.id === id);
+      if (!st) return;
+      document.getElementById("snackModalTitle").textContent = `🍿 Snacks & Cafe • ${st.code}`;
+      document.getElementById("customSnackName").value = "";
+      document.getElementById("customSnackPrice").value = "";
+      renderSnackList();
+      openModal("snackModal");
+    }
+
+    function addSnackItem(name, price) {
+      const st = stations.find(s => s.id === modalStationId);
+      if (!st) return;
+      st.snacks.push({ name, price: Number(price) || 0 });
+      st.updatedAt = Date.now();
+      renderSnackList();
+      renderStations();
+      persistAndSync(true, false);
+      showToast(`🍿 Added ${name} (+₹${price}) to ${st.code}`);
+    }
+
+    function addCustomSnack() {
+      const nameEl = document.getElementById("customSnackName");
+      const priceEl = document.getElementById("customSnackPrice");
+      const name = (nameEl.value || "").trim() || "Custom Snack";
+      const price = Math.round(Number(priceEl.value) || 0);
+      if (price <= 0) {
+        showToast("⚠️ Enter a valid ₹ price.");
+        return;
+      }
+      addSnackItem(name, price);
+      nameEl.value = "";
+      priceEl.value = "";
+    }
+
+    function removeSnackItem(idx) {
+      const st = stations.find(s => s.id === modalStationId);
+      if (!st) return;
+      st.snacks.splice(idx, 1);
+      st.updatedAt = Date.now();
+      renderSnackList();
+      renderStations();
+      persistAndSync(true, false);
+    }
+
+    function renderSnackList() {
+      const st = stations.find(s => s.id === modalStationId);
+      const wrap = document.getElementById("snackItemsList");
+      if (!st || !st.snacks.length) {
+        wrap.innerHTML = `<div class="text-xs text-slate-500 text-center py-2">No snacks added on this station yet.</div>`;
+        return;
+      }
+      wrap.innerHTML = st.snacks.map((item, idx) => `
+        <div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs">
+          <span class="text-white font-medium">${escapeHtml(item.name)}</span>
+          <div class="flex items-center gap-2">
+            <span class="font-mono font-bold text-amber-300">₹${item.price}</span>
+            <button onclick="removeSnackItem(${idx})" class="text-red-400 hover:text-red-300 font-bold px-1">✕</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    /*************************************************************************
+     * 10. SMART STATION CHECKOUT (UPI, CASH, SPLIT + DYNAMIC QR)
+     *************************************************************************/
+    function openCheckoutModal(id) {
+      modalStationId = id;
+      const st = stations.find(s => s.id === id);
+      if (!st) return;
+
+      const bill = getStationBill(st);
+      document.getElementById("chkTitle").textContent = `💳 Checkout • ${st.code}`;
+      document.getElementById("chkSubtitle").textContent = `${bill.breakdown.length} Player(s) • Elapsed ${bill.elapsedMins}m`;
+      document.getElementById("chkCustGame").textContent = `${st.customer || "Walk-in"} (${st.game})`;
+
+      document.getElementById("chkPlayerBreakdown").innerHTML = bill.breakdown.map(p => `
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="text-slate-300">
+            ${escapeHtml(p.label)} ${p.status === "LEFT" ? "(Left Early)" : p.note === "Joined Late" ? "(Joined Late)" : ""} • <span class="font-mono text-sky-300">${p.mins}m</span>
+          </span>
+          <span class="font-mono font-bold text-white">₹${p.cost}</span>
+        </div>
+      `).join("");
+
+      document.getElementById("chkSnacksCost").textContent = `₹${bill.snacksTotal}`;
+      document.getElementById("chkAdvanceDed").textContent = `-₹${bill.advanceDed}`;
+      document.getElementById("chkFinalInput").value = bill.netPayable;
+
+      // Reset split panel
+      const splitPanel = document.getElementById("splitPanel");
+      splitPanel.classList.add("hidden");
+      document.getElementById("splitUpiInput").value = Math.floor(bill.netPayable / 2);
+      document.getElementById("splitCashInput").value = bill.netPayable - Math.floor(bill.netPayable / 2);
+
+      updateCheckoutQr(bill.netPayable);
+      openModal("checkoutModal");
+    }
+
+    function onFinalPayableChange() {
+      const total = Math.max(0, Math.round(Number(document.getElementById("chkFinalInput").value) || 0));
+      const splitPanel = document.getElementById("splitPanel");
+      if (!splitPanel.classList.contains("hidden")) {
+        const upiVal = Math.min(total, Math.max(0, Math.round(Number(document.getElementById("splitUpiInput").value) || 0)));
+        document.getElementById("splitUpiInput").value = upiVal;
+        document.getElementById("splitCashInput").value = Math.max(0, total - upiVal);
+        updateCheckoutQr(upiVal);
+      } else {
+        updateCheckoutQr(total);
+      }
+    }
+
+    function toggleSplitPanel() {
+      const panel = document.getElementById("splitPanel");
+      const total = Math.max(0, Math.round(Number(document.getElementById("chkFinalInput").value) || 0));
+      if (panel.classList.contains("hidden")) {
+        panel.classList.remove("hidden");
+        const half = Math.floor(total / 2);
+        document.getElementById("splitUpiInput").value = half;
+        document.getElementById("splitCashInput").value = total - half;
+        updateCheckoutQr(half);
+      } else {
+        panel.classList.add("hidden");
+        updateCheckoutQr(total);
+      }
+    }
+
+    function onSplitUpiInput() {
+      const total = Math.max(0, Math.round(Number(document.getElementById("chkFinalInput").value) || 0));
+      let upiVal = Math.max(0, Math.round(Number(document.getElementById("splitUpiInput").value) || 0));
+      if (upiVal > total) upiVal = total;
+      const cashVal = Math.max(0, total - upiVal);
+      document.getElementById("splitCashInput").value = cashVal;
+      updateCheckoutQr(upiVal);
+    }
+
+    function updateCheckoutQr(amount) {
+      const amt = Math.max(0, Math.round(Number(amount) || 0));
+      const badge = document.getElementById("qrAmtBadge");
+      if (badge) badge.textContent = `₹${amt}`;
+      const uri = `upi://pay?pa=${UPI_ID}&pn=${encodeURIComponent(UPI_PAYEE)}&am=${amt}&cu=INR`;
+      const img = document.getElementById("chkQrImg");
+      if (img) img.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(uri)}`;
+    }
+
+    function completeCheckout(method) {
+      const st = stations.find(s => s.id === modalStationId);
+      if (!st) return;
+
+      const total = Math.max(0, Math.round(Number(document.getElementById("chkFinalInput").value) || 0));
+      let upiAmount = 0;
+      let cashAmount = 0;
+
+      if (method === "UPI") {
+        upiAmount = total;
+      } else if (method === "CASH") {
+        cashAmount = total;
+      } else {
+        upiAmount = Math.min(total, Math.max(0, Math.round(Number(document.getElementById("splitUpiInput").value) || 0)));
+        cashAmount = Math.max(0, total - upiAmount);
+      }
+
+      const bill = getStationBill(st);
+      const todayKey = getTodayYYYYMMDD();
+      const stCode = st.code;
+
+      const tx = {
+        id: Date.now(),
+        dateKey: todayKey,
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        station: stCode,
+        customer: st.customer || "Walk-in Player",
+        game: st.game,
+        playerSummary: formatPlayerSummary(bill.breakdown),
+        snacksTotal: bill.snacksTotal,
+        advanceDed: bill.advanceDed,
+        method,
+        upiAmount,
+        cashAmount,
+        amount: total
+      };
+
+      // 1. Update in-memory state immediately
+      ledger.unshift(tx);
+      resetStationToIdle(st);
+      modalStationId = null;
+
+      // Switch ledger view to today so newly completed bill appears immediately
+      selectedLedgerDate = todayKey;
+      viewingLedger = ledger;
+      const picker = document.getElementById("ledgerDatePicker");
+      if (picker) picker.value = todayKey;
+      updateLedgerHeaderUI();
+
+      // 2. Close modal & refresh UI immediately BEFORE any storage/network work
+      closeModal("checkoutModal");
+      renderStations();
+      renderLedger();
+      updateKPIs();
+      playChime("start");
+      showToast(`✅ ${stCode} settled ₹${tx.amount} (${method})`);
+
+      // 3. Persist locally & sync to Firebase asynchronously
+      persistAndSync(true, true, todayKey);
+    }
+
+    /*************************************************************************
+     * 10B. STANDALONE CAFE / SNACKS QUICK SALE LOGIC
+     *************************************************************************/
+    function openCafeSaleModal() {
+      cafeCart = [];
+      document.getElementById("cafeCustomerInput").value = "";
+      document.getElementById("cafeCustomName").value = "";
+      document.getElementById("cafeCustomPrice").value = "";
+      renderCafeCart();
+      openModal("cafeSaleModal");
+    }
+
+    function addCafeCartItem(name, price) {
+      cafeCart.push({ name, price: Number(price) || 0 });
+      renderCafeCart();
+    }
+
+    function addCustomCafeItem() {
+      const nEl = document.getElementById("cafeCustomName");
+      const pEl = document.getElementById("cafeCustomPrice");
+      const name = (nEl.value || "").trim() || "Cafe Item";
+      const price = Math.round(Number(pEl.value) || 0);
+      if (price <= 0) {
+        showToast("⚠️ Enter a valid ₹ price for the custom item.");
+        return;
+      }
+      cafeCart.push({ name, price });
+      nEl.value = "";
+      pEl.value = "";
+      renderCafeCart();
+    }
+
+    function removeCafeCartItem(idx) {
+      cafeCart.splice(idx, 1);
+      renderCafeCart();
+    }
+
+    function renderCafeCart() {
+      const wrap = document.getElementById("cafeCartList");
+      const total = cafeCart.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
+      document.getElementById("cafeTotalInput").value = total;
+      updateCafeQr();
+
+      if (!cafeCart.length) {
+        wrap.innerHTML = `<div class="text-xs text-slate-500 text-center py-2">Tap items above to add to cafe order.</div>`;
+        return;
+      }
+
+      wrap.innerHTML = cafeCart.map((item, idx) => `
+        <div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs">
+          <span class="text-white font-medium">${escapeHtml(item.name)}</span>
+          <div class="flex items-center gap-2">
+            <span class="font-mono font-bold text-amber-300">₹${item.price}</span>
+            <button onclick="removeCafeCartItem(${idx})" class="text-red-400 hover:text-red-300 font-bold px-1">✕</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function updateCafeQr() {
+      const amt = Math.max(0, Math.round(Number(document.getElementById("cafeTotalInput").value) || 0));
+      const badge = document.getElementById("cafeQrBadge");
+      if (badge) badge.textContent = `₹${amt}`;
+      const uri = `upi://pay?pa=${UPI_ID}&pn=${encodeURIComponent(UPI_PAYEE)}&am=${amt}&cu=INR`;
+      const img = document.getElementById("cafeQrImg");
+      if (img) img.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(uri)}`;
+    }
+
+    function formatCafeItemsSummary(items) {
+      if (!items.length) return "Direct Cafe Sale";
+      const counts = {};
+      items.forEach(i => {
+        counts[i.name] = (counts[i.name] || 0) + 1;
+      });
+      return Object.entries(counts).map(([name, qty]) => `${qty}× ${name}`).join(", ");
+    }
+
+    function completeCafeSale(method) {
+      const total = Math.max(0, Math.round(Number(document.getElementById("cafeTotalInput").value) || 0));
+      if (!cafeCart.length && total <= 0) {
+        showToast("⚠️ Add at least one cafe item first.");
+        return;
+      }
+
+      const customer = (document.getElementById("cafeCustomerInput").value || "").trim() || "Walk-in Cafe";
+      const todayKey = getTodayYYYYMMDD();
+      const tx = {
+        id: Date.now(),
+        dateKey: todayKey,
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        station: "CAFE",
+        customer,
+        game: "Standalone Cafe Sale",
+        playerSummary: formatCafeItemsSummary(cafeCart),
+        snacksTotal: total,
+        advanceDed: 0,
+        method,
+        upiAmount: method === "UPI" ? total : 0,
+        cashAmount: method === "CASH" ? total : 0,
+        amount: total
+      };
+
+      ledger.unshift(tx);
+      selectedLedgerDate = todayKey;
+      viewingLedger = ledger;
+      const picker = document.getElementById("ledgerDatePicker");
+      if (picker) picker.value = todayKey;
+      updateLedgerHeaderUI();
+
+      cafeCart = [];
+      closeModal("cafeSaleModal");
+      renderLedger();
+      updateKPIs();
+      playChime("start");
+      showToast(`🍿 Cafe sale ₹${total} (${method}) logged!`);
+
+      persistAndSync(false, true, todayKey);
+    }
+
+    /*************************************************************************
+     * 10C. LEDGER DATE PICKER (VIEW PREVIOUS DAYS' BILLS FROM FIREBASE)
+     *************************************************************************/
+    function updateLedgerHeaderUI() {
+      const todayKey = getTodayYYYYMMDD();
+      const isToday = selectedLedgerDate === todayKey;
+
+      const titleEl = document.getElementById("ledgerTitle");
+      const badgeEl = document.getElementById("ledgerModeBadge");
+      const subEl = document.getElementById("ledgerSubtitle");
+      const todayBtn = document.getElementById("ledgerTodayBtn");
+
+      if (titleEl) {
+        titleEl.textContent = isToday
+          ? "📊 Today's Completed Bills Ledger"
+          : `📊 Bills Ledger • ${selectedLedgerDate}`;
+      }
+      if (badgeEl) {
+        badgeEl.textContent = isToday ? "LIVE TODAY" : "HISTORY VIEW";
+        badgeEl.className = isToday
+          ? "text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+          : "text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-400/40";
+      }
+      if (subEl) {
+        subEl.innerHTML = `Synced with Firebase <code class="text-sky-400">/pos_transactions/${selectedLedgerDate}</code>`;
+      }
+      if (todayBtn) {
+        if (isToday) todayBtn.classList.add("hidden");
+        else todayBtn.classList.remove("hidden");
+      }
+    }
+
+    function jumpToTodayLedger() {
+      const todayKey = getTodayYYYYMMDD();
+      const picker = document.getElementById("ledgerDatePicker");
+      if (picker) picker.value = todayKey;
+      onLedgerDateChange(todayKey);
+    }
+
+    async function onLedgerDateChange(dateStr) {
+      const todayKey = getTodayYYYYMMDD();
+      const targetDate = dateStr || todayKey;
+      selectedLedgerDate = targetDate;
+      updateLedgerHeaderUI();
+
+      if (targetDate === todayKey) {
+        isLoadingHistory = false;
+        viewingLedger = ledger;
+        renderLedger();
+        updateKPIs();
+        return;
+      }
+
+      let cachedList = [];
+      try {
+        const raw = safeGetItem(getLedgerStorageKey(targetDate));
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) cachedList = parsed;
+        }
+      } catch (e) {}
+
+      viewingLedger = cachedList;
+      isLoadingHistory = true;
+      renderLedger();
+      updateKPIs();
+
+      if (!dbUrl) {
+        isLoadingHistory = false;
+        renderLedger();
+        return;
+      }
+
+      try {
+        const res = await fetch(`${dbUrl}/pos_transactions/${targetDate}.json`);
+        if (res.ok) {
+          const data = await res.json();
+          const remoteList = data
+            ? (Array.isArray(data) ? data.filter(Boolean) : Object.values(data).filter(Boolean))
+            : [];
+          const mapById = new Map();
+          cachedList.forEach(item => { if (item && item.id) mapById.set(String(item.id), item); });
+          remoteList.forEach(item => { if (item && item.id) mapById.set(String(item.id), item); });
+          const merged = Array.from(mapById.values()).sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
+
+          if (selectedLedgerDate === targetDate) {
+            viewingLedger = merged;
+            safeSetItem(getLedgerStorageKey(targetDate), JSON.stringify(merged));
+            setCloudIndicator(true, "CLOUD LIVE");
+          }
+        }
+      } catch (err) {
+        showToast(`⚠️ Offline: showing locally cached bills for ${targetDate}`);
+      } finally {
+        if (selectedLedgerDate === targetDate) {
+          isLoadingHistory = false;
+          renderLedger();
+          updateKPIs();
+        }
+      }
+    }
+
+    /*************************************************************************
+     * 11. 1-SECOND HEARTBEAT LOOP
+     *************************************************************************/
+    function formatHMS(ms) {
+      const sec = Math.floor(Math.abs(ms) / 1000);
+      const h = String(Math.floor(sec / 3600)).padStart(2, "0");
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${h}:${m}:${s}`;
+    }
+
+    function updateLiveClocks() {
+      const hdr = document.getElementById("liveClock");
+      if (hdr) hdr.textContent = new Date().toLocaleTimeString("en-IN", { hour12: true });
+
+      stations.forEach(st => {
+        if (st.status === "IDLE") return;
+        const clockEl = document.getElementById(`clock-${st.id}`);
+        const barEl = document.getElementById(`bar-${st.id}`);
+        const cardEl = document.getElementById(`card-${st.id}`);
+        const badgeEl = document.getElementById(`badge-${st.id}`);
+        const billEl = document.getElementById(`bill-${st.id}`);
+        if (!clockEl) return;
+
+        const bill = getStationBill(st);
+        const billMetaEl = document.getElementById(`billMeta-${st.id}`);
+        if (billEl) billEl.textContent = `₹${bill.netPayable}`;
+        if (billMetaEl) {
+          billMetaEl.textContent = `(Game ₹${bill.gamingTotal}${bill.snacksTotal > 0 ? ` + Snacks ₹${bill.snacksTotal}` : ""}${bill.advanceDed > 0 ? ` - Adv ₹${bill.advanceDed}` : ""})`;
+        }
+
+        if (Number(st.durationMins) === 0) {
+          clockEl.textContent = formatHMS(bill.elapsedMs);
+          if (barEl) barEl.style.width = "100%";
+          const chipsEl = document.getElementById(`chips-${st.id}`);
+          if (chipsEl) chipsEl.innerHTML = buildPlayerChipsHtml(bill.breakdown);
+        } else {
+          const targetMs = Number(st.durationMins) * 60000;
+          const remMs = targetMs - bill.elapsedMs;
+          const pct = Math.max(0, Math.min(100, (remMs / targetMs) * 100));
+          if (barEl) barEl.style.width = `${pct}%`;
+
+          if (remMs <= 0) {
+            clockEl.textContent = `+${formatHMS(remMs)}`;
+            clockEl.className = "font-mono font-extrabold text-3xl md:text-4xl text-red-400 tracking-wider my-1";
+            if (cardEl) cardEl.className = "glass st-over rounded-2xl p-4 flex flex-col justify-between gap-3 transition";
+            if (badgeEl && st.status !== "PAUSED") {
+              badgeEl.textContent = "⏰ TIME UP / OVERTIME";
+              badgeEl.className = "px-2.5 py-1 rounded-full bg-red-500/20 text-red-300 border border-red-500/40 text-[10px] font-mono font-bold";
+            }
+            if (!st.warnedEnd) {
+              st.warnedEnd = true;
+              playChime("over");
+              showToast(`⏰ TIME UP on ${st.code}!`);
+              safeSetItem(KEYS.STATIONS, JSON.stringify(stations));
+            }
+          } else if (remMs <= 300000) {
+            clockEl.textContent = formatHMS(remMs);
+            clockEl.className = "font-mono font-extrabold text-3xl md:text-4xl text-amber-300 tracking-wider my-1";
+            if (cardEl) cardEl.className = "glass st-warn rounded-2xl p-4 flex flex-col justify-between gap-3 transition";
+            if (badgeEl && st.status !== "PAUSED") {
+              badgeEl.textContent = "⚠️ < 5M LEFT";
+              badgeEl.className = "px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-mono font-bold";
+            }
+            if (!st.warned5m) {
+              st.warned5m = true;
+              playChime("warn");
+              showToast(`⚠️ 5 minutes left on ${st.code}!`);
+              safeSetItem(KEYS.STATIONS, JSON.stringify(stations));
+            }
+          } else {
+            clockEl.textContent = formatHMS(remMs);
+            clockEl.className = "font-mono font-extrabold text-3xl md:text-4xl text-sky-300 tracking-wider my-1";
+            if (cardEl) cardEl.className = "glass st-active rounded-2xl p-4 flex flex-col justify-between gap-3 transition";
+          }
+        }
+      });
+
+      updateKPIs();
+    }
+
+    /*************************************************************************
+     * 12. KPIs & COMPLETED BILLS LEDGER
+     *************************************************************************/
+    function updateKPIs() {
+      const activeList = stations.filter(s => s.status !== "IDLE");
+      let livePlayers = 0;
+      let runningTab = 0;
+      activeList.forEach(s => {
+        const b = getStationBill(s);
+        livePlayers += b.activePlayingCount;
+        runningTab += b.netPayable;
+      });
+
+      let totalRev = 0, upiRev = 0, cashRev = 0;
+      const activeLedger = getActiveLedgerArray();
+      const isToday = selectedLedgerDate === getTodayYYYYMMDD();
+
+      activeLedger.forEach(tx => {
+        const amt = Number(tx.amount) || 0;
+        totalRev += amt;
+        if (tx.method === "UPI") upiRev += amt;
+        else if (tx.method === "CASH") cashRev += amt;
+        else {
+          upiRev += Number(tx.upiAmount) || 0;
+          cashRev += Number(tx.cashAmount) || 0;
+        }
+      });
+
+      const elActive = document.getElementById("kpiActive");
+      const elPlayers = document.getElementById("kpiPlayers");
+      const elRunning = document.getElementById("kpiRunning");
+      if (elActive) elActive.textContent = `${activeList.length} / 4`;
+      if (elPlayers) elPlayers.textContent = `${livePlayers} Playing`;
+      if (elRunning) elRunning.textContent = `₹${runningTab}`;
+
+      document.getElementById("kpiRevenueLabel").textContent = isToday ? "Today's Revenue" : `Revenue (${selectedLedgerDate})`;
+      document.getElementById("kpiRevenue").textContent = `₹${totalRev}`;
+      document.getElementById("kpiSplit").textContent = `UPI: ₹${upiRev} • Cash: ₹${cashRev}`;
+      document.getElementById("kpiSessionsLabel").textContent = isToday ? "Completed Bills" : `Bills (${selectedLedgerDate})`;
+      document.getElementById("kpiSessions").textContent = String(activeLedger.length);
+      document.getElementById("kpiDateLabel").textContent = selectedLedgerDate;
+    }
+
+    function renderLedger() {
+      const tbody = document.getElementById("ledgerBody");
+      const activeLedger = getActiveLedgerArray();
+
+      if (isLoadingHistory) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-sky-400 font-mono text-xs">☁️ Loading bills for ${escapeHtml(selectedLedgerDate)} from Firebase...</td></tr>`;
+        return;
+      }
+
+      const q = (document.getElementById("ledgerSearch")?.value || "").trim().toLowerCase();
+      const rows = activeLedger.filter(tx => {
+        if (!q) return true;
+        return `${tx.station} ${tx.customer} ${tx.game} ${tx.method} ${tx.playerSummary || ""}`.toLowerCase().includes(q);
+      });
+
+      if (!rows.length) {
+        const emptyText = activeLedger.length
+          ? "No matching bills found."
+          : (selectedLedgerDate === getTodayYYYYMMDD()
+              ? "No completed bills logged today yet."
+              : `No completed bills found for ${escapeHtml(selectedLedgerDate)}.`);
+        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-500 text-xs">${emptyText}</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(tx => {
+        const modeHtml = tx.method === "UPI"
+          ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono text-[10px] font-bold">UPI</span>`
+          : tx.method === "CASH"
+            ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono text-[10px] font-bold">CASH</span>`
+            : `<span class="px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30 font-mono text-[10px] font-bold">SPLIT (U:₹${tx.upiAmount || 0} / C:₹${tx.cashAmount || 0})</span>`;
+
+        const isCafe = tx.station === "CAFE";
+        const stationHtml = isCafe
+          ? `<span class="px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-400/35 text-amber-300 font-display font-bold text-[11px]">🍿 CAFE</span>`
+          : `<span class="font-display font-bold text-sky-400">${escapeHtml(tx.station)}</span>`;
+
+        return `
+          <tr class="hover:bg-slate-900/50 transition">
+            <td class="py-2.5 px-2 font-mono text-slate-400">${escapeHtml(tx.time)}</td>
+            <td class="py-2.5 px-2">${stationHtml}</td>
+            <td class="py-2.5 px-2">
+              <span class="font-semibold text-white">${escapeHtml(tx.customer)}</span>
+              <span class="text-slate-400 text-[11px]"> • ${escapeHtml(tx.game)}</span>
+            </td>
+            <td class="py-2.5 px-2 font-mono text-slate-300">${escapeHtml(tx.playerSummary || "1P")}</td>
+            <td class="py-2.5 px-2">${modeHtml}</td>
+            <td class="py-2.5 px-2 text-right font-mono font-extrabold text-emerald-400">₹${tx.amount}</td>
+            <td class="py-2.5 px-2 text-center">
+              <button onclick="promptDeleteLedgerRow('${tx.id}')" class="text-slate-500 hover:text-red-400 font-bold px-1.5">✕</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function promptDeleteLedgerRow(id) {
+      openConfirmDialog(
+        "Delete Bill Entry?",
+        `Remove this completed bill from ${selectedLedgerDate}'s revenue ledger?`,
+        () => {
+          const updated = getActiveLedgerArray().filter(item => String(item.id) !== String(id));
+          setActiveLedgerArray(updated);
+          renderLedger();
+          updateKPIs();
+          persistAndSync(false, true, selectedLedgerDate);
+          showToast("🗑️ Deleted bill entry");
+        }
+      );
+    }
+
+    function promptClearDay() {
+      const activeLedger = getActiveLedgerArray();
+      if (!activeLedger.length) {
+        showToast(`Ledger for ${selectedLedgerDate} is already empty.`);
+        return;
+      }
+      openConfirmDialog(
+        `Clear ${selectedLedgerDate} Ledger?`,
+        `This clears all completed bills for ${selectedLedgerDate} and updates Firebase.`,
+        () => {
+          setActiveLedgerArray([]);
+          renderLedger();
+          updateKPIs();
+          persistAndSync(false, true, selectedLedgerDate);
+          showToast(`🗑️ Cleared bills for ${selectedLedgerDate}`);
+        }
+      );
+    }
+
+    function exportCSV() {
+      const activeLedger = getActiveLedgerArray();
+      if (!activeLedger.length) {
+        showToast(`⚠️ No bills to export for ${selectedLedgerDate}.`);
+        return;
+      }
+      const headers = ["Date", "Time", "Station", "Customer", "Game", "Summary", "Snacks(INR)", "Method", "UPI(INR)", "Cash(INR)", "TotalPaid(INR)"];
+      const rows = activeLedger.map(tx => [
+        tx.dateKey || selectedLedgerDate,
+        tx.time,
+        tx.station,
+        `"${String(tx.customer || "").replace(/"/g, '""')}"`,
+        `"${String(tx.game || "").replace(/"/g, '""')}"`,
+        `"${String(tx.playerSummary || "").replace(/"/g, '""')}"`,
+        tx.snacksTotal || 0,
+        tx.method,
+        tx.upiAmount ?? (tx.method === "UPI" ? tx.amount : 0),
+        tx.cashAmount ?? (tx.method === "CASH" ? tx.amount : 0),
+        tx.amount
+      ]);
+      const csv = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `RESPAWNX_POS_${selectedLedgerDate}.csv`;
+      link.click();
+      showToast(`📥 Exported CSV for ${selectedLedgerDate}`);
+    }
+
+    /*************************************************************************
+     * 13. MODALS & CLOUD CONFIG HELPERS
+     *************************************************************************/
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove("hidden");
+      el.classList.add("flex");
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add("hidden");
+      el.classList.remove("flex");
+    }
+
+    function openCloudModal() {
+      document.getElementById("fbUrlInput").value = dbUrl;
+      document.getElementById("cloudDatePreview").textContent = selectedLedgerDate;
+      openModal("cloudModal");
+    }
+
+    function restoreDefaultDbUrl() {
+      dbUrl = DEFAULT_DB_URL;
+      document.getElementById("fbUrlInput").value = dbUrl;
+      safeSetItem(KEYS.DB_URL, dbUrl);
+      pushAllToCloud(true);
+    }
+
+    function saveDbUrlAndSync() {
+      const cleaned = (document.getElementById("fbUrlInput").value || "").trim().replace(/\/+$/, "");
+      dbUrl = cleaned || DEFAULT_DB_URL;
+      safeSetItem(KEYS.DB_URL, dbUrl);
+      pushAllToCloud(true);
+      closeModal("cloudModal");
+    }
+
+    function openConfirmDialog(title, msg, onOk) {
+      document.getElementById("confirmTitle").textContent = title;
+      document.getElementById("confirmMessage").textContent = msg;
+      document.getElementById("confirmOkBtn").onclick = () => {
+        closeModal("confirmModal");
+        if (typeof onOk === "function") onOk();
+      };
+      openModal("confirmModal");
+    }
+
+    /*************************************************************************
+     * 14. BOOTSTRAP ON LOAD
+     *************************************************************************/
+    window.onload = function () {
+      const todayKey = getTodayYYYYMMDD();
+      selectedLedgerDate = todayKey;
+      const picker = document.getElementById("ledgerDatePicker");
+      if (picker) {
+        picker.value = todayKey;
+        picker.max = todayKey;
+      }
+      updateLedgerHeaderUI();
+      renderStations();
+      renderLedger();
+      updateKPIs();
+      setInterval(updateLiveClocks, 1000);
+    };
+  </script>
+</body>
+</html>
